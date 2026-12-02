@@ -51,11 +51,11 @@ No `.env` vão só valores públicos: a URL do projeto (Project Settings → API
 
 ### Publicar na Cloudflare (Workers, gratuito)
 
-O site é publicado como um Worker de arquivos estáticos. A configuração fica em `web/wrangler.jsonc`.
+O site é publicado como um Worker de arquivos estáticos. Toda a configuração fica em `wrangler.jsonc`, na raiz: ele mesmo roda o build de `web/` e publica só `web/dist`.
 
 1. Em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → projeto `entremeio` → **Settings → Build**:
-   - **Root directory:** `web`
-   - **Build command:** `npm run build`
+   - **Root directory:** vazio (raiz do repositório)
+   - **Build command:** vazio
    - **Deploy command:** `npx wrangler deploy`
    - **Branch:** `main`
 2. Ainda em **Settings → Build → Variables and secrets** (são variáveis **de build**, porque o Vite as embute no site), crie:
@@ -64,6 +64,8 @@ O site é publicado como um Worker de arquivos estáticos. A configuração fica
    - `VITE_VAPID_PUBLIC_KEY` (pode ficar vazio até a fase dos lembretes)
    - `NODE_VERSION` = `22` (ou mais novo)
 3. Cada push na `main` publica de novo sozinho. O endereço é `https://entremeio.<sua-conta>.workers.dev`: use-o como **Site URL** na configuração do login (abaixo).
+
+No log do build deve aparecer `[custom build]` e `Read 12 files from the assets directory …/web/dist`.
 
 `not_found_handling: "single-page-application"` faz rotas como `/login` abrirem o app, e `web/public/_headers` adiciona cabeçalhos de segurança.
 

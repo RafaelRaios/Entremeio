@@ -1,0 +1,21 @@
+{
+  "$schema": "web/node_modules/wrangler/config-schema.json",
+  "name": "entremeio",
+  "compatibility_date": "2026-11-29",
+  // O próprio wrangler faz o build do site antes de publicar,
+  // então funciona mesmo sem "Build command" no painel da Cloudflare.
+  "build": {
+    "command": "npm ci && npm run build",
+    "cwd": "web"
+  },
+  // Publica só o resultado do build, nunca o código-fonte.
+  "assets": {
+    "directory": "./web/dist",
+    // Rotas como /login e /p abrem o app (SPA).
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  // Sem logs de requisição guardados na Cloudflare (dados sensíveis).
+  "observability": { "enabled": false }
+}
