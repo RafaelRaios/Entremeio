@@ -6,3 +6,7 @@ supabase/.temp/
 supabase/.branches/
 web/dist/
 dev-dist/
+
+# Anotações locais com tokens: nunca versionar
+ignorar
+ignorar.*
