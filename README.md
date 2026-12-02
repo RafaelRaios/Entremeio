@@ -49,24 +49,23 @@ No `.env` vão só valores públicos: a URL do projeto (Project Settings → API
 
 > Dica no Windows: para criar um arquivo que começa com ponto, use o comando acima ou, no VS Code, *File → New File* e salve como `.env` dentro de `web/`.
 
-### Publicar no Cloudflare Pages (gratuito)
+### Publicar na Cloudflare (Workers, gratuito)
 
-1. Em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Pages → Connect to Git**, escolha este repositório.
-2. Configure o build:
-   - **Production branch:** `main`
-   - **Framework preset:** `None` (ou `Vite`)
-   - **Root directory (advanced):** `web`
+O site é publicado como um Worker de arquivos estáticos. A configuração fica em `web/wrangler.jsonc`.
+
+1. Em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → projeto `entremeio` → **Settings → Build**:
+   - **Root directory:** `web`
    - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-3. Em **Environment variables** (Production e Preview), crie:
+   - **Deploy command:** `npx wrangler deploy`
+   - **Branch:** `main`
+2. Ainda em **Settings → Build → Variables and secrets** (são variáveis **de build**, porque o Vite as embute no site), crie:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
    - `VITE_VAPID_PUBLIC_KEY` (pode ficar vazio até a fase dos lembretes)
    - `NODE_VERSION` = `22` (ou mais novo)
-4. Salve e faça o deploy. Cada push na `main` publica de novo sozinho.
-5. Copie o endereço `https://….pages.dev` e use-o como **Site URL** na configuração do login (abaixo).
+3. Cada push na `main` publica de novo sozinho. O endereço é `https://entremeio.<sua-conta>.workers.dev`: use-o como **Site URL** na configuração do login (abaixo).
 
-O arquivo `web/public/_redirects` faz todas as rotas abrirem o app (SPA), e `web/public/_headers` adiciona cabeçalhos de segurança.
+`not_found_handling: "single-page-application"` faz rotas como `/login` abrirem o app, e `web/public/_headers` adiciona cabeçalhos de segurança.
 
 ### Instalar no iPhone
 
@@ -104,7 +103,7 @@ supabase/
   functions/
     convidar-paciente/index.ts             cadastro + link de primeiro acesso
 .github/workflows/migracoes.yml            deploy automático (banco + funções)
-web/                                       site (Vite + React + PWA), publicado no Cloudflare Pages
+web/                                       site (Vite + React + PWA), publicado na Cloudflare (Workers)
   src/config.ts                            nome do app (trocar aqui)
   .env.example                             variáveis públicas do site
 ```
