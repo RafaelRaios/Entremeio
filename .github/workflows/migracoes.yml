@@ -25,4 +25,4 @@ jobs:
       - name: Aplicar migrações do banco
         run: supabase db push --remote --yes
       - name: Publicar Edge Functions
-        run: supabase functions deploy --project-ref $SUPABASE_PROJECT_ID
+        run: supabase functions deploy --remote=$SUPABASE_PROJECT_ID --yes
