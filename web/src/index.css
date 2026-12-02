@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-tema: #2f5d62;
+  --color-tema-escuro: #234649;
+  --color-fundo: #f4eee0;
+  --color-tinta: #1f2a2c;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-fundo text-tinta font-sans text-lg antialiased;
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-tema);
+  outline-offset: 2px;
+}
