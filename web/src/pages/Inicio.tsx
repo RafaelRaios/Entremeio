@@ -1,10 +1,16 @@
-import { APP_DESCRICAO, APP_NOME } from '../config'
+import { Botao, Tela } from '../components/ui'
+import { APP_DESCRICAO } from '../config'
+import { useSessao } from '../lib/sessao'
 
+// Área da paciente. O termo de consentimento e o diário do sono entram nas próximas etapas.
 export default function Inicio() {
+  const { perfil, sair } = useSessao()
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-3xl font-semibold text-tema">{APP_NOME}</h1>
+    <Tela titulo={`Olá, ${perfil?.nome?.split(' ')[0] ?? ''}`}>
       <p>{APP_DESCRICAO}</p>
-    </main>
+      <Botao variante="secundario" onClick={() => void sair()}>
+        Sair
+      </Botao>
+    </Tela>
   )
 }
