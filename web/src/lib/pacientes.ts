@@ -51,8 +51,36 @@ export class ErroDeFuncao extends Error {
 }
 
 export const ROTULO_STATUS: Record<PacienteDaLista['status_vinculo'], string> = {
-  convidado: 'Convidado',
+  convidado: 'Aguardando o paciente confirmar',
   ativo: 'Em acompanhamento',
   pausado: 'Pausado',
   encerrado: 'Encerrado',
+}
+
+/** Situação mostrada à psicóloga (recusado = encerrado sem nunca ter confirmado). */
+export function rotuloSituacao(p: PacienteDaLista): string {
+  if (p.status_vinculo === 'encerrado' && !p.consentiu) return 'Recusado pelo paciente'
+  return ROTULO_STATUS[p.status_vinculo]
+}
+
+/** Apaga um cadastro que o paciente ainda não confirmou. */
+export async function cancelarCadastro(pacienteId: number): Promise<void> {
+  const { error } = await supabase.rpc('cancelar_cadastro', { p_paciente: pacienteId })
+  if (error) throw error
+}
+
+export type CadastroPendente = {
+  paciente_id: number
+  psicologa: string
+  nome: string
+  cpf: string | null
+  telefone: string | null
+  email: string | null
+}
+
+/** Para o paciente: cadastros feitos por psicólogas que esperam a confirmação dele. */
+export async function buscarCadastrosPendentes(): Promise<CadastroPendente[]> {
+  const { data, error } = await supabase.rpc('meus_cadastros_pendentes')
+  if (error) throw error
+  return (data ?? []) as CadastroPendente[]
 }

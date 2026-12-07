@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Aviso, Botao } from '../../components/ui'
 import { dataCurta } from '../../lib/formatos'
 import type { PacienteDaLista } from '../../lib/pacientes'
-import { buscarMeusPacientes, ROTULO_STATUS } from '../../lib/pacientes'
+import { buscarMeusPacientes, rotuloSituacao } from '../../lib/pacientes'
 import { useSessao } from '../../lib/sessao'
 import LayoutPsicologa from './LayoutPsicologa'
 
@@ -78,7 +78,7 @@ export default function InicioPsicologa() {
                 >
                   <span className="text-lg font-medium">{p.nome}</span>
                   <span className="text-base text-tinta/70">
-                    {ROTULO_STATUS[p.status_vinculo]} ·{' '}
+                    {rotuloSituacao(p)} ·{' '}
                     {p.acesso_ativo ? 'Já criou a senha' : 'Ainda não criou a senha'}
                   </span>
                   <span className="text-base text-tinta/70">Último diário: {dataCurta(p.ultimo_diario)}</span>

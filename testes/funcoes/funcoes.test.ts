@@ -91,6 +91,7 @@ describe('convidar-paciente', () => {
       IDS.ana,
     ])
     assert.equal(v.rows.length, 1)
+    assert.equal((v.rows[0] as { status: string }).status, 'convidado', 'só fica ativo quando o paciente confirmar')
 
     assert.deepEqual(supabase.linksGerados, [
       { tipo: 'invite', email: 'fabio@teste.local', redirectTo: `${SITE}/definir-senha` },
@@ -113,12 +114,14 @@ describe('convidar-paciente', () => {
     assert.equal((await convidar(post(NOVO, IDS.ana))).status, 201)
     const r = await convidar(post({ ...NOVO, email: 'outro@teste.local' }, IDS.ana))
     assert.equal(r.status, 409)
+    const { erro } = (await r.json()) as { erro: string }
+    assert.match(erro, /ainda não confirmou/, 'cadastro pendente: diz como refazer')
     const n = await db.query<{ n: number }>(`select count(*)::int n from paciente where cpf = $1`, [CPFS.novo])
     assert.equal(n.rows[0].n, 1)
     await fechar(db)
   })
 
-  test('paciente que já tem conta (de outra psicóloga): usa link mágico e liga à conta existente', async () => {
+  test('paciente que já tem conta (de outra psicóloga): link para definir a senha e liga à conta existente', async () => {
     const { db, convidar, supabase } = await montar()
     // A Bia cadastra a Carla, que já é paciente da Ana e já tem conta.
     const r = await convidar(
@@ -130,8 +133,8 @@ describe('convidar-paciente', () => {
     assert.equal(p.rows[0].usuario_id, IDS.carla)
     assert.deepEqual(
       supabase.linksGerados.map((l) => l.tipo),
-      ['magiclink'],
-      'o convite falha (conta já existe) e cai no link mágico',
+      ['recovery'],
+      'o convite falha (conta já existe) e cai no link de definir a senha',
     )
     await fechar(db)
   })

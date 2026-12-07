@@ -5,7 +5,7 @@ import CompartilharLink from '../../components/CompartilharLink'
 import { Aviso, Botao, Campo } from '../../components/ui'
 import { cpfValido, emailValido, mascaraCpf, mascaraTelefone, soDigitos } from '../../lib/formatos'
 import type { LinkDeAcesso } from '../../lib/pacientes'
-import { chamarFuncao, ErroDeFuncao } from '../../lib/pacientes'
+import { chamarFuncao } from '../../lib/pacientes'
 import LayoutPsicologa from './LayoutPsicologa'
 
 type RespostaConvite = LinkDeAcesso & { paciente_id: number }
@@ -44,13 +44,8 @@ export default function NovoPaciente() {
       })
       setResultado({ nome: nome.trim(), resposta })
     } catch (e) {
-      setErro(
-        e instanceof ErroDeFuncao && e.status === 409
-          ? 'Você já cadastrou um paciente com este CPF ou e-mail. Procure-o na sua lista.'
-          : e instanceof Error
-            ? e.message
-            : 'Não foi possível cadastrar agora.',
-      )
+      // A função já explica o 409 (cadastro confirmado ou ainda pendente).
+      setErro(e instanceof Error ? e.message : 'Não foi possível cadastrar agora.')
     } finally {
       setEnviando(false)
     }

@@ -64,16 +64,25 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
       .select("id")
       .single();
     if (erroPaciente) {
-      const duplicado = erroPaciente.code === "23505";
-      return resposta(
-        { erro: duplicado ? "Você já cadastrou um paciente com este CPF ou e-mail." : erroPaciente.message },
-        duplicado ? 409 : 400,
-      );
+      if (erroPaciente.code !== "23505") return resposta({ erro: erroPaciente.message }, 400);
+      // Já existe. Se ainda não foi confirmado, dizemos como refazer.
+      const { data: existentes } = await comoPsicologa
+        .from("paciente").select("consentimento_em").eq("criado_por", user.id).eq("cpf", cpf);
+      const { data: porEmail } = await comoPsicologa
+        .from("paciente").select("consentimento_em").eq("criado_por", user.id).eq("email", email);
+      const pendente = [...(existentes ?? []), ...(porEmail ?? [])]
+        .some((p) => (p as { consentimento_em: string | null }).consentimento_em === null);
+      return resposta({
+        erro: pendente
+          ? "Este paciente já foi cadastrado, mas ainda não confirmou o cadastro. Abra-o na sua lista para gerar um novo link ou cancelar o cadastro e refazer."
+          : "Você já cadastrou um paciente com este CPF ou e-mail. Procure-o na sua lista.",
+      }, 409);
     }
 
     const { error: erroVinculo } = await comoPsicologa
       .from("vinculo")
-      .insert({ psicologa_id: user.id, paciente_id: paciente.id });
+      // Fica 'convidado' até o paciente confirmar o cadastro no app.
+      .insert({ psicologa_id: user.id, paciente_id: paciente.id, status: "convidado" });
     if (erroVinculo) {
       await comoPsicologa.from("paciente").delete().eq("id", paciente.id);
       return resposta({ erro: erroVinculo.message }, 400);
@@ -81,7 +90,8 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
 
     // 4. Cria a conta e gera o link de primeiro acesso.
     //    Conta nova -> link de convite. Conta já existente (paciente de outra
-    //    psicóloga) -> link mágico de login, e ligamos o cadastro à conta.
+    //    psicóloga, ou cadastro cancelado e refeito) -> link para definir a
+    //    senha (recovery), e ligamos o cadastro à conta.
     const redirectTo = `${siteUrl}/definir-senha`;
     let link: string | undefined;
 
@@ -94,18 +104,18 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     if (!convite.error) {
       link = linkDeAcesso(siteUrl, convite.data.properties.hashed_token, "invite");
     } else {
-      const magico = await admin.auth.admin.generateLink({
-        type: "magiclink",
+      const existente = await admin.auth.admin.generateLink({
+        type: "recovery",
         email,
-        options: { redirectTo: `${siteUrl}/` },
+        options: { redirectTo },
       });
-      if (magico.error) {
+      if (existente.error) {
         await comoPsicologa.from("vinculo").delete().eq("paciente_id", paciente.id);
         await comoPsicologa.from("paciente").delete().eq("id", paciente.id);
-        return resposta({ erro: "Não foi possível gerar o acesso: " + magico.error.message }, 500);
+        return resposta({ erro: "Não foi possível gerar o acesso: " + existente.error.message }, 500);
       }
-      link = linkDeAcesso(siteUrl, magico.data.properties.hashed_token, "magiclink");
-      await admin.from("paciente").update({ usuario_id: magico.data.user.id }).eq("id", paciente.id);
+      link = linkDeAcesso(siteUrl, existente.data.properties.hashed_token, "recovery");
+      await admin.from("paciente").update({ usuario_id: existente.data.user.id }).eq("id", paciente.id);
     }
 
     // 5. Mensagem pronta para WhatsApp

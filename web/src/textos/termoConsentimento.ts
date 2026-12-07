@@ -11,4 +11,11 @@ export const TERMO_PARAGRAFOS: string[] = [
   'Você pode, a qualquer momento, pedir à sua psicóloga para ver, corrigir ou apagar seus dados, ou parar de usar o app.',
 ]
 
-export const TERMO_ACEITE = 'Li e concordo'
+export const TERMO_ACEITE = 'Confirmo meus dados e concordo'
+
+// Tela de confirmação do cadastro (antes do termo).
+export const CONFIRMACAO_INTRO = (psicologa: string) =>
+  `${psicologa} cadastrou você como paciente com estes dados. Confira se estão certos:`
+export const CONFIRMACAO_ERRADO =
+  'Algum dado errado? Fale com sua psicóloga antes de confirmar: ela pode corrigir o cadastro.'
+export const RECUSAR = 'Não reconheço este cadastro'
