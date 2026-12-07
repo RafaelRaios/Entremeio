@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { Perfil } from './perfil'
+import { desativarPush } from './push'
 import { supabase } from './supabase'
 
 type EstadoSessao = {
@@ -70,6 +71,8 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   }, [])
 
   const sair = useCallback(async () => {
+    // Este aparelho deixa de receber os lembretes da conta que saiu.
+    await desativarPush().catch(() => undefined)
     await supabase.auth.signOut()
     setPerfil(null)
     setPerfilDe(null)

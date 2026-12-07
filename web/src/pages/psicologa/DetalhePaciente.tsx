@@ -5,6 +5,7 @@ import { Aviso, Botao } from '../../components/ui'
 import { dataCurta, mascaraCpf, mascaraTelefone } from '../../lib/formatos'
 import type { LinkDeAcesso, PacienteDaLista } from '../../lib/pacientes'
 import { buscarMeusPacientes, chamarFuncao, ROTULO_STATUS } from '../../lib/pacientes'
+import AtividadesDoPaciente from './AtividadesDoPaciente'
 import LayoutPsicologa from './LayoutPsicologa'
 
 type Estado =
@@ -107,6 +108,8 @@ export default function DetalhePaciente() {
           </div>
         ))}
       </dl>
+
+      <AtividadesDoPaciente pacienteId={p.paciente_id} vinculoId={p.vinculo_id} />
 
       <section className="flex flex-col gap-3" aria-labelledby="titulo-acesso">
         <h2 id="titulo-acesso" className="text-xl font-semibold">

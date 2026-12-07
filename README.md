@@ -84,6 +84,30 @@ Nenhuma senha provisória trafega: o link substitui a senha temporária e expira
 
 **Envio por e-mail:** o servidor de e-mail padrão do Supabase só envia para membros da equipe do projeto. Para mandar convites por e-mail, configure um SMTP gratuito (Brevo ou Resend) em Authentication → SMTP Settings e troque `generateLink` por `inviteUserByEmail` na função.
 
+## Lembretes por push (uma vez só)
+
+A psicóloga escolhe os horários das notificações de cada atividade. A cada 5 minutos, o banco
+(`pg_cron`) chama a Edge Function `enviar-lembretes`, que manda o push para o celular da paciente.
+
+1. **Chaves.** Gere as chaves VAPID com `npx web-push generate-vapid-keys` e crie um `CRON_SECRET`,
+   que é qualquer texto longo e aleatório.
+2. **Segredos da function.** Rode no terminal:
+   ```powershell
+   npx supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:seu-email CRON_SECRET=... --project-ref SEU_PROJECT_ID
+   ```
+3. **Site.** Na Cloudflare, em Settings → Build → Variables and secrets, adicione
+   `VITE_VAPID_PUBLIC_KEY`, só com a chave **pública**. Depois monte o site de novo.
+4. **Vault.** No SQL Editor do Supabase, rode uma vez, com o mesmo `CRON_SECRET` do passo 2:
+   ```sql
+   select vault.create_secret('https://SEU_PROJECT_ID.supabase.co/functions/v1/enviar-lembretes', 'url_enviar_lembretes');
+   select vault.create_secret('O_MESMO_CRON_SECRET', 'cron_secret');
+   ```
+5. **Conferir.** Para ver as últimas execuções do agendamento:
+   `select * from cron.job_run_details order by start_time desc limit 5;`
+
+**No iPhone,** a paciente precisa instalar o app pelo Safari (Compartilhar → Adicionar à Tela de
+Início), abrir pelo ícone e tocar em "Ativar lembretes". O app mostra esse passo a passo.
+
 ## Para mudar o banco depois
 
 ```bash
