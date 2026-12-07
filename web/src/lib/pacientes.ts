@@ -53,7 +53,7 @@ export class ErroDeFuncao extends Error {
 export const ROTULO_STATUS: Record<PacienteDaLista['status_vinculo'], string> = {
   convidado: 'Aguardando o paciente confirmar',
   ativo: 'Em acompanhamento',
-  pausado: 'Pausado',
+  pausado: 'Lembretes pausados',
   encerrado: 'Encerrado',
 }
 
@@ -63,9 +63,31 @@ export function rotuloSituacao(p: PacienteDaLista): string {
   return ROTULO_STATUS[p.status_vinculo]
 }
 
-/** Apaga um cadastro que o paciente ainda não confirmou. */
-export async function cancelarCadastro(pacienteId: number): Promise<void> {
-  const { error } = await supabase.rpc('cancelar_cadastro', { p_paciente: pacienteId })
+/**
+ * Apaga o cadastro e os dados do paciente COM ESTA psicóloga (não confirmado,
+ * ou acompanhamento encerrado). A conta dele e os cadastros com outras
+ * psicólogas ficam.
+ */
+export async function excluirPaciente(pacienteId: number): Promise<void> {
+  const { error } = await supabase.rpc('excluir_paciente', {
+    p_paciente: pacienteId,
+  })
+  if (error) throw error
+}
+
+export type NovaSituacao = 'ativo' | 'pausado' | 'encerrado'
+
+export async function alterarSituacao(pacienteId: number, status: NovaSituacao): Promise<void> {
+  const { error } = await supabase.rpc('alterar_situacao', {
+    p_paciente: pacienteId,
+    p_status: status,
+  })
+  if (error) throw error
+}
+
+/** Edita o cadastro (e-mail e CPF não mudam: ligam o cadastro à conta do paciente). */
+export async function atualizarPaciente(pacienteId: number, dados: { nome: string; telefone: string }): Promise<void> {
+  const { error } = await supabase.from('paciente').update(dados).eq('id', pacienteId)
   if (error) throw error
 }
 

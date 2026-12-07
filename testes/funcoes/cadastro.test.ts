@@ -70,7 +70,7 @@ describe('confirmação do cadastro', () => {
     const perfil = await consultar<{ p: { tipo: string } }>(db, fabio, 'select meu_perfil() p')
     assert.equal(perfil[0].p.tipo, 'desconhecido')
     // e a psicóloga vê "recusado" e pode excluir
-    await consultar(db, ana, 'select cancelar_cadastro($1)', [pacienteId])
+    await consultar(db, ana, 'select excluir_paciente($1)', [pacienteId])
     assert.equal((await db.query('select 1 from paciente where id = $1', [pacienteId])).rows.length, 0)
     await db.close()
   })
@@ -88,23 +88,23 @@ describe('confirmação do cadastro', () => {
     const vinculo = (await db.query<{ id: number }>('select id from vinculo where paciente_id = $1', [pacienteId])).rows[0].id
     await consultar(db, ana, `select criar_atividade($1, 'lembrete', 'Telas', null, null, 'diaria', '[{"hora":"21:00","mensagem":"Hora de desligar as telas"}]'::jsonb)`, [vinculo])
 
-    await consultar(db, ana, 'select cancelar_cadastro($1)', [pacienteId])
+    await consultar(db, ana, 'select excluir_paciente($1)', [pacienteId])
     assert.equal((await db.query('select 1 from paciente where id = $1', [pacienteId])).rows.length, 0)
     assert.equal((await db.query('select 1 from vinculo where id = $1', [vinculo])).rows.length, 0)
     assert.equal((await db.query('select 1 from atividade where vinculo_id = $1', [vinculo])).rows.length, 0)
     await db.close()
   })
 
-  test('não cancela cadastro já confirmado', async () => {
+  test('não exclui cadastro confirmado e em andamento', async () => {
     const { db, pacienteId, fabio } = await cenario()
     await consultar(db, fabio, 'select registrar_consentimento()')
-    assert.match(await esperarErro(db, ana, 'select cancelar_cadastro($1)', [pacienteId]), /já confirmado/)
+    assert.match(await esperarErro(db, ana, 'select excluir_paciente($1)', [pacienteId]), /Encerre o acompanhamento/)
     await db.close()
   })
 
   test('outra psicóloga não cancela o cadastro', async () => {
     const { db, pacienteId } = await cenario()
-    assert.match(await esperarErro(db, bia, 'select cancelar_cadastro($1)', [pacienteId]), /não encontrado/)
+    assert.match(await esperarErro(db, bia, 'select excluir_paciente($1)', [pacienteId]), /não encontrado/)
     assert.equal((await db.query('select 1 from paciente where id = $1', [pacienteId])).rows.length, 1)
     await db.close()
   })

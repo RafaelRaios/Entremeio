@@ -7,10 +7,7 @@ import { buscarMeusPacientes, rotuloSituacao } from '../../lib/pacientes'
 import { useSessao } from '../../lib/sessao'
 import LayoutPsicologa from './LayoutPsicologa'
 
-type Estado =
-  | { tipo: 'carregando' }
-  | { tipo: 'erro' }
-  | { tipo: 'pronto'; pacientes: PacienteDaLista[] }
+type Estado = { tipo: 'carregando' } | { tipo: 'erro' } | { tipo: 'pronto'; pacientes: PacienteDaLista[] }
 
 export default function InicioPsicologa() {
   const { perfil } = useSessao()
@@ -69,25 +66,41 @@ export default function InicioPsicologa() {
         )}
 
         {estado.tipo === 'pronto' && estado.pacientes.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {estado.pacientes.map((p) => (
-              <li key={p.vinculo_id}>
-                <Link
-                  to={`/p/pacientes/${p.paciente_id}`}
-                  className="flex flex-col gap-1 rounded-xl border-2 border-tinta/10 bg-white p-4 hover:border-tema"
-                >
-                  <span className="text-lg font-medium">{p.nome}</span>
-                  <span className="text-base text-tinta/70">
-                    {rotuloSituacao(p)} ·{' '}
-                    {p.acesso_ativo ? 'Já criou a senha' : 'Ainda não criou a senha'}
-                  </span>
-                  <span className="text-base text-tinta/70">Último diário: {dataCurta(p.ultimo_diario)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <ListaPacientes pacientes={estado.pacientes.filter((p) => p.status_vinculo !== 'encerrado')} />
+        )}
+
+        {estado.tipo === 'pronto' && estado.pacientes.some((p) => p.status_vinculo === 'encerrado') && (
+          <details className="flex flex-col gap-3">
+            <summary className="min-h-12 cursor-pointer content-center text-lg font-medium text-tema">
+              Encerrados ({estado.pacientes.filter((p) => p.status_vinculo === 'encerrado').length})
+            </summary>
+            <div className="mt-3">
+              <ListaPacientes pacientes={estado.pacientes.filter((p) => p.status_vinculo === 'encerrado')} />
+            </div>
+          </details>
         )}
       </section>
     </LayoutPsicologa>
+  )
+}
+
+function ListaPacientes({ pacientes }: { pacientes: PacienteDaLista[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {pacientes.map((p) => (
+        <li key={p.vinculo_id}>
+          <Link
+            to={`/p/pacientes/${p.paciente_id}`}
+            className="flex flex-col gap-1 rounded-xl border-2 border-tinta/10 bg-white p-4 hover:border-tema"
+          >
+            <span className="text-lg font-medium">{p.nome}</span>
+            <span className="text-base text-tinta/70">
+              {rotuloSituacao(p)} · {p.acesso_ativo ? 'Já criou a senha' : 'Ainda não criou a senha'}
+            </span>
+            <span className="text-base text-tinta/70">Último diário: {dataCurta(p.ultimo_diario)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
