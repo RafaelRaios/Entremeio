@@ -6,7 +6,9 @@ import Inicio from './pages/Inicio'
 import Login from './pages/Login'
 import NaoEncontrada from './pages/NaoEncontrada'
 import SemAcesso from './pages/SemAcesso'
+import DetalhePaciente from './pages/psicologa/DetalhePaciente'
 import InicioPsicologa from './pages/psicologa/InicioPsicologa'
+import NovoPaciente from './pages/psicologa/NovoPaciente'
 
 export default function App() {
   return (
@@ -35,6 +37,22 @@ export default function App() {
           element={
             <RotaProtegida papel="psicologa">
               <InicioPsicologa />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/p/pacientes/novo"
+          element={
+            <RotaProtegida papel="psicologa">
+              <NovoPaciente />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/p/pacientes/:id"
+          element={
+            <RotaProtegida papel="psicologa">
+              <DetalhePaciente />
             </RotaProtegida>
           }
         />

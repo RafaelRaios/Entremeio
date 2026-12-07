@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { Aviso, Botao, Campo, Carregando, Tela } from '../components/ui'
-import { APP_NOME } from '../config'
+import { APP_DESCRICAO, APP_NOME } from '../config'
 import { destinoDoPerfil } from '../lib/perfil'
 import { useSessao } from '../lib/sessao'
 import { supabase } from '../lib/supabase'
@@ -95,6 +95,13 @@ export default function Login() {
 
   return (
     <Tela titulo={APP_NOME}>
+      <div className="flex flex-col gap-2">
+        <p>{APP_DESCRICAO}</p>
+        <p className="text-base text-tinta/70">
+          Psicólogas e pacientes entram aqui, com o e-mail e a senha da conta. No primeiro acesso, use o
+          link que você recebeu para criar sua senha.
+        </p>
+      </div>
       <form onSubmit={entrar} className="flex flex-col gap-4">
         <Campo
           rotulo="E-mail"
