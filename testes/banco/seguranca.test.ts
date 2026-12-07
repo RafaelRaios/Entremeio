@@ -88,8 +88,8 @@ describe('leitura', () => {
 
   describe('anônimo (só com a chave pública)', () => {
     for (const tabela of ['psicologa', 'paciente', 'vinculo', 'atividade', 'entrega', 'lembrete', 'inscricao_push']) {
-      test(`não vê nada em ${tabela}`, async () => {
-        assert.equal((await consultar(db, ANON, `select * from ${tabela}`)).length, 0)
+      test(`não lê ${tabela} (sem permissão na tabela)`, async () => {
+        assert.match(await esperarErro(db, ANON, `select * from ${tabela}`), /permission denied/)
       })
     }
     for (const chamada of [

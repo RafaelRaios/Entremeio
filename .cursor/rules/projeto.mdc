@@ -10,6 +10,7 @@ Antes de qualquer mudança, leia:
 Regras que não podem ser quebradas:
 - Nunca edite uma migração existente; crie uma nova (`npx supabase migration new nome`).
 - Toda tabela tem RLS; função `security definer` leva `revoke execute ... from public, anon`.
+- Toda tabela nova precisa de `GRANT` explícito para `authenticated` e `service_role` (o projeto usa o padrão novo do Supabase: sem GRANT, nem a service_role lê). Os testes simulam esse padrão.
 - Toda migração ou Edge Function nova ganha testes em `testes/` (`cd testes; npm test`).
 - Nenhum segredo no código (service_role, VAPID privada, CRON_SECRET, tokens).
 - Dados de saúde: nada clínico em localStorage, sem analytics, sem dado pessoal em log, push com texto genérico.

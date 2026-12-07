@@ -40,10 +40,11 @@ grant usage on schema auth, extensions, public to anon, authenticated, service_r
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant all on auth.users to service_role;
 
--- Permissões padrão que o Supabase dá a tudo o que é criado em public.
-alter default privileges in schema public grant all on tables    to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+-- Permissões padrão dos projetos Supabase novos (as do nosso projeto de
+-- produção): tabelas criadas em public NÃO dão leitura nem escrita às roles da
+-- API; cada migração precisa dar GRANT explícito. Sequências: nada. Funções:
+-- só o EXECUTE padrão do Postgres para PUBLIC.
+alter default privileges in schema public grant truncate, references, trigger on tables to anon, authenticated, service_role;
 `
 
 // Migrações que dependem de extensões só disponíveis no Supabase real
