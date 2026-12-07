@@ -6,11 +6,35 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/functions/**"
+      - "testes/**"
       - ".github/workflows/migracoes.yml"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "testes/**"
   workflow_dispatch:
 
 jobs:
+  testes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: testes
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: testes/package-lock.json
+      - run: npm ci
+      - run: npm test
+
   deploy:
+    # Só publica se os testes passarem, e nunca a partir de um pull request.
+    needs: testes
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

@@ -94,6 +94,50 @@ git add . && git commit -m "banco: nome_da_mudanca" && git push
 
 Nunca edite uma migração que já foi aplicada: crie uma nova.
 
+## Testes automatizados do backend
+
+Rodam no seu computador sem Docker e sem tocar no Supabase de produção. Os testes usam o
+**PGlite**, um Postgres de verdade que roda dentro do Node, com um "Supabase de mentira" por baixo:
+schema `auth`, `auth.uid()` e os papéis `anon`, `authenticated` e `service_role`. As migrações reais
+de `supabase/migrations/` são aplicadas nele, então o RLS testado é o mesmo da produção.
+
+```powershell
+cd testes
+npm install
+npm test
+```
+
+O que é testado (cerca de 25 s):
+
+- `testes/banco/`: RLS e permissões. Uma psicóloga não vê os pacientes da outra; uma paciente não
+  vê os dados da outra; quem não está logado não vê nada. Também cobre `meu_perfil()`,
+  `meus_pacientes()`, `registrar_consentimento()`, as permissões por coluna de `paciente`, o
+  diário (`entrega`) e o trigger que liga a conta ao cadastro.
+- `testes/funcoes/`: as Edge Functions `convidar-paciente` e `reenviar-acesso`, chamadas como uma
+  requisição de verdade. O Supabase é simulado em `testes/lib/supabaseSimulado.ts` e grava no banco
+  de teste.
+
+Dados fictícios (mock), em `testes/lib/dados.ts`:
+
+| Conta | Papel | Situação |
+|---|---|---|
+| Ana | psicóloga | pacientes: Carla e Davi |
+| Bia | psicóloga | paciente: Eva |
+| Carla | paciente da Ana | tem conta e um registro no diário |
+| Davi | paciente da Ana | cadastrado, ainda sem conta |
+| Eva | paciente da Bia | tem conta |
+| Zé | nenhum | conta sem perfil |
+
+**Como as functions são testáveis:** cada uma tem a lógica em `handler.ts`, que recebe os clientes
+do Supabase de fora. O `index.ts` só liga o handler ao Supabase real, por meio de
+`supabase/functions/_compartilhado/servir.ts`. Pastas que começam com `_` não são publicadas
+como função.
+
+**Na CI:** o workflow `migracoes.yml` roda esses testes antes de aplicar as migrações e publicar
+as functions. Se algum falhar, nada vai para produção.
+
+**Ao criar uma migração ou function nova,** acrescente os testes dela aqui.
+
 ## Estrutura
 
 ```
@@ -102,9 +146,14 @@ supabase/
   migrations/
     20261201120000_esquema_inicial.sql     tabelas + RLS + "Diário do sono"
     20261201130000_cadastro_paciente.sql   CPF, unicidade por psicóloga, meu_perfil()
+    20261207103800_consentimento_e_lista_pacientes.sql   termo, meus_pacientes()
+    20261207111037_fechar_funcoes_para_anonimo.sql       funções fechadas para quem não está logado
   functions/
-    convidar-paciente/index.ts             cadastro + link de primeiro acesso
-.github/workflows/migracoes.yml            deploy automático (banco + funções)
+    _compartilhado/                        utilitários (não é publicado como função)
+    convidar-paciente/handler.ts           cadastro + link de primeiro acesso
+    reenviar-acesso/handler.ts             novo link de acesso para paciente da psicóloga
+testes/                                    testes automatizados do backend (npm test)
+.github/workflows/migracoes.yml            testes + deploy automático (banco + funções)
 web/                                       site (Vite + React + PWA), publicado na Cloudflare (Workers)
   src/config.ts                            nome do app (trocar aqui)
   .env.example                             variáveis públicas do site
