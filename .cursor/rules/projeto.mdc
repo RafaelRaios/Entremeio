@@ -1,0 +1,17 @@
+---
+description: Contexto e regras do projeto psico-app (Entremeio)
+alwaysApply: true
+---
+
+Antes de qualquer mudança, leia:
+- `AGENTS.md`: estado atual, próximos passos, como testar e o mapa de arquivos.
+- `CLAUDE.md`: regras do produto, fases e decisões que dependem dos humanos.
+
+Regras que não podem ser quebradas:
+- Nunca edite uma migração existente; crie uma nova (`npx supabase migration new nome`).
+- Toda tabela tem RLS; função `security definer` leva `revoke execute ... from public, anon`.
+- Toda migração ou Edge Function nova ganha testes em `testes/` (`cd testes; npm test`).
+- Nenhum segredo no código (service_role, VAPID privada, CRON_SECRET, tokens).
+- Dados de saúde: nada clínico em localStorage, sem analytics, sem dado pessoal em log, push com texto genérico.
+- Interface em pt-BR, mobile-first; comandos de terminal para PowerShell (Windows).
+- Ao terminar uma entrega, atualize a seção "Estado atual" do `AGENTS.md`.

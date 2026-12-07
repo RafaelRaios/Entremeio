@@ -6,13 +6,18 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { criarHandler, type EnviarPush } from "./handler.ts";
 
-webpush.setVapidDetails(
-  Deno.env.get("VAPID_SUBJECT")!,
-  Deno.env.get("VAPID_PUBLIC_KEY")!,
-  Deno.env.get("VAPID_PRIVATE_KEY")!,
-);
+// Sem as chaves VAPID a função não cai: responde normalmente e conta os envios como falha.
+const vapid = {
+  assunto: Deno.env.get("VAPID_SUBJECT") ?? "",
+  publica: Deno.env.get("VAPID_PUBLIC_KEY") ?? "",
+  privada: Deno.env.get("VAPID_PRIVATE_KEY") ?? "",
+};
+const pushConfigurado = Boolean(vapid.assunto && vapid.publica && vapid.privada);
+if (pushConfigurado) webpush.setVapidDetails(vapid.assunto, vapid.publica, vapid.privada);
+else console.warn("enviar-lembretes: chaves VAPID ausentes; nenhum push será enviado.");
 
 const enviarPush: EnviarPush = async (inscricao, payload) => {
+  if (!pushConfigurado) return "falha";
   try {
     await webpush.sendNotification(
       { endpoint: inscricao.endpoint, keys: { p256dh: inscricao.p256dh, auth: inscricao.auth } },
