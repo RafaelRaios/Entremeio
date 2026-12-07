@@ -1,15 +1,28 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { Aviso, Botao, Campo, Carregando, Tela } from '../components/ui'
-import { APP_DESCRICAO, APP_NOME } from '../config'
 import { destinoDoPerfil } from '../lib/perfil'
 import { useSessao } from '../lib/sessao'
 import { supabase } from '../lib/supabase'
 
 type Modo = 'entrar' | 'esqueci'
 
-export default function Login() {
+const TEXTOS = {
+  paciente: {
+    titulo: 'Entrar como paciente',
+    ajuda:
+      'Primeiro acesso? Abra o link que sua psicóloga enviou pelo WhatsApp para criar sua senha.',
+  },
+  psicologa: {
+    titulo: 'Entrar como psicóloga',
+    ajuda: 'Primeiro acesso? Toque em “Esqueci minha senha” para criar a sua.',
+  },
+} as const
+
+// O login é o mesmo para as duas; depois de entrar, cada conta vai para a sua área.
+export default function Login({ como }: { como: 'paciente' | 'psicologa' }) {
+  const textos = TEXTOS[como]
   const { carregando, sessao, perfil } = useSessao()
   const [modo, setModo] = useState<Modo>('entrar')
   const [email, setEmail] = useState('')
@@ -94,14 +107,8 @@ export default function Login() {
   }
 
   return (
-    <Tela titulo={APP_NOME}>
-      <div className="flex flex-col gap-2">
-        <p>{APP_DESCRICAO}</p>
-        <p className="text-base text-tinta/70">
-          Psicólogas e pacientes entram aqui, com o e-mail e a senha da conta. No primeiro acesso, use o
-          link que você recebeu para criar sua senha.
-        </p>
-      </div>
+    <Tela titulo={textos.titulo}>
+      <p className="text-base text-tinta/70">{textos.ajuda}</p>
       <form onSubmit={entrar} className="flex flex-col gap-4">
         <Campo
           rotulo="E-mail"
@@ -132,6 +139,9 @@ export default function Login() {
       >
         Esqueci minha senha
       </button>
+      <Link to="/login" className="min-h-12 self-center text-base text-tinta/70 underline">
+        ← Voltar
+      </Link>
     </Tela>
   )
 }
