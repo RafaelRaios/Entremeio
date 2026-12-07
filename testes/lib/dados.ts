@@ -78,8 +78,8 @@ export async function popular(db: Banco): Promise<Mock> {
 
   const atividadeCarla = (
     await db.query<{ id: number }>(
-      `insert into atividade (vinculo_id, modelo_id, titulo, recorrencia)
-       values ($1, 1, 'Diário do sono', 'diaria') returning id`,
+      `insert into atividade (vinculo_id, modelo_id, tipo, titulo, recorrencia)
+       values ($1, 1, 'diario_sono', 'Diário do sono', 'diaria') returning id`,
       [vinculos.carla],
     )
   ).rows[0].id

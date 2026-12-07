@@ -158,7 +158,20 @@ class Consulta implements PromiseLike<Resultado> {
   }
 }
 
-export type LinkGerado = { tipo: string; email: string; redirectTo: string }
+/** supabase.rpc(nome, { arg: valor }) -> select * from nome(arg => valor) */
+async function chamarRpc(db: Banco, papel: Papel, nome: string, args: Record<string, unknown>): Promise<Resultado> {
+  const chaves = Object.keys(args)
+  const sql = `select * from public.${ident(nome)}(${chaves.map((c, i) => `${ident(c)} => $${i + 1}`).join(', ')})`
+  try {
+    const linhas = await como(db, papel, async (tx) => (await tx.query(sql, chaves.map((c) => args[c]))).rows)
+    return { data: linhas, error: null }
+  } catch (e) {
+    const erro = e as { code?: string; message: string }
+    return { data: null, error: { code: erro.code, message: erro.message } }
+  }
+}
+
+export type LinkGerado ={ tipo: string; email: string; redirectTo: string }
 
 /** Supabase simulado: guarda os links gerados para os testes conferirem. */
 export function criarSupabaseSimulado(db: Banco) {
@@ -169,6 +182,7 @@ export function criarSupabaseSimulado(db: Banco) {
 
   const admin = {
     from: (tabela: string) => new Consulta(db, SERVIDOR, tabela),
+    rpc: (nome: string, args: Record<string, unknown> = {}) => chamarRpc(db, SERVIDOR, nome, args),
     auth: {
       admin: {
         async generateLink(opcoes: {

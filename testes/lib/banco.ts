@@ -46,13 +46,19 @@ alter default privileges in schema public grant all on sequences to anon, authen
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `
 
+// Migrações que dependem de extensões só disponíveis no Supabase real
+// (pg_cron, pg_net, Vault). Não alteram tabelas; só agendam tarefas.
+const SO_NO_SUPABASE = ['_agendamento_lembretes']
+
 export type Banco = PGlite
 
 export async function criarBanco(): Promise<Banco> {
   const db = new PGlite({ extensions: { btree_gist } })
   await db.exec(SUPABASE_SIMULADO)
 
-  const migracoes = readdirSync(PASTA_MIGRACOES).filter((f) => f.endsWith('.sql')).sort()
+  const migracoes = readdirSync(PASTA_MIGRACOES)
+    .filter((f) => f.endsWith('.sql') && !SO_NO_SUPABASE.some((trecho) => f.includes(trecho)))
+    .sort()
   for (const arquivo of migracoes) {
     const sql = readFileSync(join(PASTA_MIGRACOES, arquivo), 'utf8')
     try {

@@ -292,7 +292,7 @@ describe('diário (entregas)', () => {
       `insert into entrega (atividade_id, respostas, comentario_psicologa) values ($1, '{}', 'forjado')`,
       [mock.atividadeCarla],
     )
-    assert.match(erro, /row-level security/)
+    assert.match(erro, /row-level security|permission denied/)
     await db.close()
   })
 
