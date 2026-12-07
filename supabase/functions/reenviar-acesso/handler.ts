@@ -19,14 +19,16 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
     if (req.method !== "POST") return resposta({ erro: "Use POST" }, 405);
 
-    // Cliente "como a psicóloga": respeita o RLS
-    const comoPsicologa = clienteDoUsuario(req.headers.get("Authorization") ?? "");
-
-    // 1. Quem está chamando é psicóloga?
-    const { data: { user } } = await comoPsicologa.auth.getUser();
+    // 1. Quem está chamando? O servidor de Auth valida o token.
+    const { data: { user } } = await clienteDoUsuario(req.headers.get("Authorization") ?? "")
+      .auth.getUser();
     if (!user) return resposta({ erro: "Faça login." }, 401);
 
-    const { data: psicologa } = await comoPsicologa
+    // Daqui em diante usamos o cliente de serviço (ignora o RLS), então TODA
+    // consulta filtra explicitamente pelo id da psicóloga já verificado.
+    // (Pelo cliente do usuário, o PostgREST não reconhecia a sessão no
+    // projeto com as chaves novas e a psicóloga recebia 403.)
+    const { data: psicologa } = await admin
       .from("psicologa").select("id, nome").eq("id", user.id).maybeSingle();
     if (!psicologa) return resposta({ erro: "Apenas psicólogas podem gerar links." }, 403);
 
@@ -41,8 +43,8 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
       return resposta({ erro: "Paciente inválido." }, 400);
     }
 
-    // 2. O paciente é desta psicóloga? Via RLS: se não for, simplesmente não aparece.
-    const { data: vinculo } = await comoPsicologa
+    // 2. O paciente é desta psicóloga? O filtro por psicologa_id garante: se não for, não aparece.
+    const { data: vinculo } = await admin
       .from("vinculo")
       .select("id, paciente:paciente_id ( id, nome, email, telefone, usuario_id )")
       .eq("psicologa_id", user.id)

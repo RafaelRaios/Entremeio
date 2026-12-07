@@ -26,14 +26,16 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
     if (req.method !== "POST") return resposta({ erro: "Use POST" }, 405);
 
-    // Cliente "como a psicóloga": respeita o RLS
-    const comoPsicologa = clienteDoUsuario(req.headers.get("Authorization") ?? "");
-
-    // 1. Quem está chamando é psicóloga?
-    const { data: { user } } = await comoPsicologa.auth.getUser();
+    // 1. Quem está chamando? O servidor de Auth valida o token.
+    const { data: { user } } = await clienteDoUsuario(req.headers.get("Authorization") ?? "")
+      .auth.getUser();
     if (!user) return resposta({ erro: "Faça login." }, 401);
 
-    const { data: psicologa } = await comoPsicologa
+    // Daqui em diante usamos o cliente de serviço (ignora o RLS), então TODA
+    // consulta filtra explicitamente pelo id da psicóloga já verificado.
+    // (Pelo cliente do usuário, o PostgREST não reconhecia a sessão no
+    // projeto com as chaves novas e a psicóloga recebia 403.)
+    const { data: psicologa } = await admin
       .from("psicologa").select("id, nome").eq("id", user.id).maybeSingle();
     if (!psicologa) return resposta({ erro: "Apenas psicólogas podem cadastrar pacientes." }, 403);
 
@@ -56,8 +58,8 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     if (telefone.length < 10 || telefone.length > 13) erros.push("Telefone inválido (use DDD).");
     if (erros.length) return resposta({ erro: erros.join(" ") }, 400);
 
-    // 3. Cadastra paciente e vínculo como a psicóloga (RLS garante o dono)
-    const { data: paciente, error: erroPaciente } = await comoPsicologa
+    // 3. Cadastra paciente e vínculo, com a psicóloga verificada como dona
+    const { data: paciente, error: erroPaciente } = await admin
       .from("paciente")
       .insert({ criado_por: user.id, nome, email, cpf, telefone })
       .select("id")
@@ -70,11 +72,11 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
       );
     }
 
-    const { error: erroVinculo } = await comoPsicologa
+    const { error: erroVinculo } = await admin
       .from("vinculo")
       .insert({ psicologa_id: user.id, paciente_id: paciente.id });
     if (erroVinculo) {
-      await comoPsicologa.from("paciente").delete().eq("id", paciente.id);
+      await admin.from("paciente").delete().eq("id", paciente.id);
       return resposta({ erro: erroVinculo.message }, 400);
     }
 
@@ -99,8 +101,8 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
         options: { redirectTo: `${siteUrl}/` },
       });
       if (magico.error) {
-        await comoPsicologa.from("vinculo").delete().eq("paciente_id", paciente.id);
-        await comoPsicologa.from("paciente").delete().eq("id", paciente.id);
+        await admin.from("vinculo").delete().eq("paciente_id", paciente.id).eq("psicologa_id", user.id);
+        await admin.from("paciente").delete().eq("id", paciente.id);
         return resposta({ erro: "Não foi possível gerar o acesso: " + magico.error.message }, 500);
       }
       link = magico.data.properties.action_link;
