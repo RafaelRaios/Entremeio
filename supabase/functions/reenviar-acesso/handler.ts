@@ -5,6 +5,7 @@
 // Não registra em log nenhum dado do paciente.
 
 import { CORS, type Dependencias, type Handler, resposta } from "../_compartilhado/http.ts";
+import { linkDeAcesso } from "../_compartilhado/linkDeAcesso.ts";
 
 type PacienteDoVinculo = {
   id: number;
@@ -57,12 +58,14 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     // 3. Gera o link. Com conta: link de recuperação (define nova senha).
     //    Sem conta (ex.: conta apagada): convite novo.
     const redirectTo = `${siteUrl}/definir-senha`;
+    let tipo: "recovery" | "invite" = "recovery";
     let gerado = await admin.auth.admin.generateLink({
       type: "recovery",
       email: paciente.email,
       options: { redirectTo },
     });
     if (gerado.error) {
+      tipo = "invite";
       gerado = await admin.auth.admin.generateLink({
         type: "invite",
         email: paciente.email,
@@ -72,7 +75,7 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     if (gerado.error) {
       return resposta({ erro: "Não foi possível gerar o link. Tente de novo em alguns minutos." }, 500);
     }
-    const link = gerado.data.properties.action_link;
+    const link = linkDeAcesso(siteUrl, gerado.data.properties.hashed_token, tipo);
 
     // Garante a ligação cadastro <-> conta (caso o convite tenha criado a conta agora).
     if (!paciente.usuario_id && gerado.data.user?.id) {

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import RotaProtegida from './components/RotaProtegida'
 import { ProvedorSessao } from './lib/sessao'
 import DefinirSenha from './pages/DefinirSenha'
+import Entrar from './pages/Entrar'
 import EscolherAcesso from './pages/EscolherAcesso'
 import Inicio from './pages/Inicio'
 import Login from './pages/Login'
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/login/paciente" element={<Login key="paciente" como="paciente" />} />
         <Route path="/login/psicologa" element={<Login key="psicologa" como="psicologa" />} />
         <Route path="/definir-senha" element={<DefinirSenha />} />
+        <Route path="/entrar" element={<Entrar />} />
         <Route
           path="/sem-acesso"
           element={

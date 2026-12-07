@@ -214,6 +214,7 @@ export function criarSupabaseSimulado(db: Banco) {
               user: { id, email: opcoes.email },
               properties: {
                 action_link: `https://simulado.supabase.co/auth/v1/verify?type=${opcoes.type}&redirect_to=${encodeURIComponent(redirectTo)}`,
+                hashed_token: `hash-${opcoes.type}-${id}`,
               },
             },
             error: null,

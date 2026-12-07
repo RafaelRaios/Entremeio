@@ -101,6 +101,10 @@ describe('convidar-paciente', () => {
     const texto = wa.searchParams.get('text') ?? ''
     assert.match(texto, /Olá, Fábio! Aqui é Ana Teste\./)
     assert.ok(texto.includes(corpo.link), 'a mensagem leva o link')
+    const link = new URL(corpo.link)
+    assert.equal(`${link.origin}${link.pathname}`, `${SITE}/entrar`, 'o link vai para o app, não direto ao Supabase')
+    assert.equal(link.searchParams.get('tipo'), 'invite')
+    assert.match(link.searchParams.get('token') ?? '', /^hash-invite-/)
     await fechar(db)
   })
 
@@ -175,6 +179,9 @@ describe('reenviar-acesso', () => {
       { tipo: 'recovery', email: 'carla@teste.local', redirectTo: `${SITE}/definir-senha` },
     ])
     assert.ok(corpo.whatsapp.startsWith('https://wa.me/5582911112222?text='))
+    const link = new URL(corpo.link)
+    assert.equal(`${link.origin}${link.pathname}`, `${SITE}/entrar`)
+    assert.equal(link.searchParams.get('tipo'), 'recovery')
     await fechar(ctx.db)
   })
 

@@ -5,6 +5,7 @@
 // O link pode ir por WhatsApp (grátis) ou por e-mail, quando houver SMTP.
 
 import { CORS, type Dependencias, type Handler, resposta } from "../_compartilhado/http.ts";
+import { linkDeAcesso } from "../_compartilhado/linkDeAcesso.ts";
 
 function soDigitos(s: unknown): string {
   return String(s ?? "").replace(/\D/g, "");
@@ -91,7 +92,7 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
     });
 
     if (!convite.error) {
-      link = convite.data.properties.action_link;
+      link = linkDeAcesso(siteUrl, convite.data.properties.hashed_token, "invite");
     } else {
       const magico = await admin.auth.admin.generateLink({
         type: "magiclink",
@@ -103,7 +104,7 @@ export function criarHandler({ admin, clienteDoUsuario, siteUrl }: Dependencias)
         await comoPsicologa.from("paciente").delete().eq("id", paciente.id);
         return resposta({ erro: "Não foi possível gerar o acesso: " + magico.error.message }, 500);
       }
-      link = magico.data.properties.action_link;
+      link = linkDeAcesso(siteUrl, magico.data.properties.hashed_token, "magiclink");
       await admin.from("paciente").update({ usuario_id: magico.data.user.id }).eq("id", paciente.id);
     }
 
